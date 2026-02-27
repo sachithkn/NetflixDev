@@ -31,7 +31,7 @@ class HomeCubit extends Cubit<HomeState> {
           emit(state.copyWith(topRatedMovies: value, isLoading: false)),
         },
       );
-    } on Exception catch (_, e) {
+    } on Exception catch (_) {
       emit(
         state.copyWith(
           isError: true,
@@ -50,7 +50,7 @@ class HomeCubit extends Cubit<HomeState> {
           emit(state.copyWith(popularMovies: value, isLoading: false)),
         },
       );
-    } on Exception catch (_, e) {
+    } on Exception catch (_) {
       emit(
         state.copyWith(
           isError: true,
@@ -69,7 +69,7 @@ class HomeCubit extends Cubit<HomeState> {
           emit(state.copyWith(upcomingMovies: value, isLoading: false)),
         },
       );
-    } on Exception catch (_, e) {
+    } on Exception catch (_) {
       emit(
         state.copyWith(
           isError: true,
@@ -80,13 +80,22 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
-  void searchMovies(String value) async {
+  Future<void> searchMovies(String value) async {
     if (value.isEmpty) {
-      emit(state.copyWith(filtered: null));
+      emit(state.copyWith(filtered: List.empty()));
       return;
     }
-    emit(state.copyWith(isLoading: true));
-    List<Results> filtered = state.topRatedMovies!.results!
+
+    await Future((){
+      List<Results> filtered = getList(value);
+      emit(state.copyWith(filtered: filtered, isLoading: false));
+    });
+
+ }
+
+  List<Results> getList(String value) {
+
+    final filtered1 = state.topRatedMovies!.results!
         .where(
           (movie) => movie.title!.toLowerCase().contains(value.toLowerCase()),
         )
@@ -101,9 +110,7 @@ class HomeCubit extends Cubit<HomeState> {
           (movie) => movie.title!.toLowerCase().contains(value.toLowerCase()),
         )
         .toList();
-    filtered.addAll(filtered2);
-    filtered.addAll(filtered3);
 
-    emit(state.copyWith(filtered: filtered, isLoading: false));
+    return [...filtered1,...filtered2,...filtered3];
   }
 }

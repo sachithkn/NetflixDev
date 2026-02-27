@@ -16,37 +16,20 @@ class HomeContent extends StatelessWidget {
     return Expanded(
       child: BlocProvider<HomeCubit>(
         create: (context) => HomeCubit(),
-        child: Column(
-          children: [
-            Container(
-              padding: EdgeInsets.all(8),
-              height: 50,
-              alignment: Alignment.centerLeft,
-              child: SearchBar(
-                hintText: "Search",
-                leading: Icon(Icons.search),
-                onChanged: (value){
-                  HomeCubit homeCubit = context.read<HomeCubit>();
-                  homeCubit.searchMovies(value);
-                },
-              ),
-            ),
-            Expanded(child: MoviesWidget()),
-          ],
-        ),
+        child: SearchWidget(),
       ),
     );
   }
 }
 
-class MoviesWidget extends StatelessWidget {
-  const MoviesWidget({super.key});
+class SearchWidget extends StatelessWidget {
+  const SearchWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    double width = MediaQuery.of(context).size.width;
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
+        HomeCubit homeCubit = context.read<HomeCubit>();
         if (state.isError) {
           return Center(child: Text(state.errorMessage));
         }
@@ -58,59 +41,117 @@ class MoviesWidget extends StatelessWidget {
             state.topRatedMovies == null) {
           return Center(child: Text("No movies found1"));
         }
-
-        return Padding(
-          padding: EdgeInsetsGeometry.all(8),
-          child: SingleChildScrollView(
-            child: (state.filtered != null && state.filtered!.isNotEmpty) ?
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Filtered",
-                  style: TextStyle(color: Colors.white,fontSize: 21,decoration: TextDecoration.none),
-                ),
-                MoviesCarousel(movies: Movies(results: state.filtered),width: width,),
-              ],
-            ) :
-            Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Upcoming",
-                  style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
-                ),
-                MoviesCarousel(movies: state.upcomingMovies,width: width,),
-                SizedBox(height: 40,),
-                Text(
-                  "Trending",
-                  style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
-                ),
-                MoviesCarousel(movies: state.popularMovies,width: width,),
-                SizedBox(height: 40,),
-                Text(
-                  "Top Rated",
-                  style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
-                ),
-                MoviesCarousel(movies: state.topRatedMovies,width: width,),
-              ],
+        return Column(
+          children: [
+            Container(
+              padding: EdgeInsets.all(8),
+              height: 50,
+              alignment: Alignment.centerLeft,
+              child: SearchBar(
+                hintText: "Search",
+                leading: Icon(Icons.search),
+                onChanged: (value) {
+                  homeCubit.searchMovies(value);
+                },
+              ),
             ),
-          ),
+            Expanded(child: MoviesWidget(
+              filtered: state.filtered,
+              topRatedMovies: state.topRatedMovies,
+              upcomingMovies: state.upcomingMovies,
+              popularMovies: state.popularMovies,
+            )),
+          ],
         );
       },
     );
   }
 }
 
+class MoviesWidget extends StatelessWidget {
+  final List<Results>? filtered;
+  final Movies? topRatedMovies;
+  final Movies? upcomingMovies;
+  final Movies? popularMovies;
 
+  const MoviesWidget({
+    super.key,
+    required this.filtered,
+    required this.topRatedMovies,
+    required this.upcomingMovies,
+    required this.popularMovies,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    double width = MediaQuery.of(context).size.width;
+    return Padding(
+      padding: EdgeInsetsGeometry.all(8),
+      child: SingleChildScrollView(
+        child: (filtered != null && filtered!.isNotEmpty)
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Search result",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  MoviesCarousel(
+                    movies: Movies(results: filtered),
+                    width: width,
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Upcoming",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  MoviesCarousel(movies: upcomingMovies, width: width),
+                  SizedBox(height: 40),
+                  Text(
+                    "Trending",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  MoviesCarousel(movies: popularMovies, width: width),
+                  SizedBox(height: 40),
+                  Text(
+                    "Top Rated",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  MoviesCarousel(movies: topRatedMovies, width: width),
+                ],
+              ),
+      ),
+    );
+  }
+}
 
 class MoviesCarousel extends StatelessWidget {
   final Movies? movies;
   final double width;
 
-  const MoviesCarousel({super.key, required this.movies,required this.width});
+  const MoviesCarousel({super.key, required this.movies, required this.width});
 
   @override
   Widget build(BuildContext context) {
@@ -119,23 +160,28 @@ class MoviesCarousel extends StatelessWidget {
     }
 
     return CarouselSlider(
-      options: CarouselOptions(height: 220.0,viewportFraction:(width < 600) ? 0.3 : ((width < 1000) ? 0.17 : 0.1),initialPage: 0,padEnds :false, enableInfiniteScroll: false,reverse: false),
+      options: CarouselOptions(
+        height: 220.0,
+        viewportFraction: (width < 600) ? 0.3 : ((width < 1000) ? 0.17 : 0.1),
+        initialPage: 0,
+        padEnds: false,
+        enableInfiniteScroll: false,
+        reverse: false,
+      ),
       items: movies!.results!.map((item) {
         return InkWell(
           onTap: () {
-            context.go("/$detailsPath",extra: item);
+            context.go("/$detailsPath", extra: item);
           },
           child: Builder(
             builder: (BuildContext context) {
               return Container(
-                  margin: EdgeInsets.symmetric(horizontal: 5.0),
-                  decoration: BoxDecoration(
-                      color: Colors.black45
-                  ),
-                  child: Image.network(
-                    "$imageUrl/${item.posterPath!}",
-                    fit: BoxFit.cover,
-                  )
+                margin: EdgeInsets.symmetric(horizontal: 5.0),
+                decoration: BoxDecoration(color: Colors.black45),
+                child: Image.network(
+                  "$imageUrl/${item.posterPath!}",
+                  fit: BoxFit.cover,
+                ),
               );
             },
           ),
