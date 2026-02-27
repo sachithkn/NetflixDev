@@ -35,7 +35,8 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             drawer: Drawer(child: SideDrawer()),
-            body: HomeContent(),
+            body: Flexible(
+                child: HomeContent()),
           );
         }
       },

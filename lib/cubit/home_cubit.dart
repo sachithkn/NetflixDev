@@ -3,6 +3,7 @@ import 'package:netflixdev/cubit/HomeState.dart';
 import 'package:netflixdev/data/api/toprated.dart';
 import 'package:netflixdev/data/api/trending.dart';
 import 'package:netflixdev/data/api/upcoming.dart';
+import 'package:netflixdev/data/model/movies.dart';
 
 class HomeCubit extends Cubit<HomeState> {
   HomeCubit()
@@ -34,7 +35,7 @@ class HomeCubit extends Cubit<HomeState> {
       emit(
         state.copyWith(
           isError: true,
-          errorMessage: e.toString(),
+          errorMessage: "Network error! Try again..",
           isLoading: false,
         ),
       );
@@ -53,7 +54,7 @@ class HomeCubit extends Cubit<HomeState> {
       emit(
         state.copyWith(
           isError: true,
-          errorMessage: e.toString(),
+          errorMessage: "Network error! Try again..",
           isLoading: false,
         ),
       );
@@ -72,36 +73,37 @@ class HomeCubit extends Cubit<HomeState> {
       emit(
         state.copyWith(
           isError: true,
-          errorMessage: e.toString(),
+          errorMessage: "Network error! Try again..",
           isLoading: false,
         ),
       );
     }
   }
 
-  void searchMovies(String value) async{
-    if(value.isEmpty){
-      emit(state.copyWith(
-        filtered: null,
-      ));
-    }else {
-      final filtered = state.topRatedMovies!.results!
-          .where((movie) =>
-          movie.title!.toLowerCase().contains(value.toLowerCase()))
-          .toList();
-      final filtered2 = state.popularMovies!.results!
-          .where((movie) =>
-          movie.title!.toLowerCase().contains(value.toLowerCase())).toList();
-      final filtered3 = state.upcomingMovies!.results!
-          .where((movie) =>
-          movie.title!.toLowerCase().contains(value.toLowerCase())).toList();
-      filtered.addAll(filtered2);
-      filtered.addAll(filtered3);
-
-      emit(state.copyWith(
-        filtered: filtered,
-      ));
+  void searchMovies(String value) async {
+    if (value.isEmpty) {
+      emit(state.copyWith(filtered: null));
+      return;
     }
-  }
+    emit(state.copyWith(isLoading: true));
+    List<Results> filtered = state.topRatedMovies!.results!
+        .where(
+          (movie) => movie.title!.toLowerCase().contains(value.toLowerCase()),
+        )
+        .toList();
+    final filtered2 = state.popularMovies!.results!
+        .where(
+          (movie) => movie.title!.toLowerCase().contains(value.toLowerCase()),
+        )
+        .toList();
+    final filtered3 = state.upcomingMovies!.results!
+        .where(
+          (movie) => movie.title!.toLowerCase().contains(value.toLowerCase()),
+        )
+        .toList();
+    filtered.addAll(filtered2);
+    filtered.addAll(filtered3);
 
+    emit(state.copyWith(filtered: filtered, isLoading: false));
+  }
 }

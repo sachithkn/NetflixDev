@@ -13,10 +13,9 @@ class HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var homeCubit = HomeCubit();
     return Expanded(
       child: BlocProvider<HomeCubit>(
-        create: (context) => homeCubit,
+        create: (context) => HomeCubit(),
         child: Column(
           children: [
             Container(
@@ -27,6 +26,7 @@ class HomeContent extends StatelessWidget {
                 hintText: "Search",
                 leading: Icon(Icons.search),
                 onChanged: (value){
+                  HomeCubit homeCubit = context.read<HomeCubit>();
                   homeCubit.searchMovies(value);
                 },
               ),
@@ -44,6 +44,7 @@ class MoviesWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    double width = MediaQuery.of(context).size.width;
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
         if (state.isError) {
@@ -57,23 +58,23 @@ class MoviesWidget extends StatelessWidget {
             state.topRatedMovies == null) {
           return Center(child: Text("No movies found1"));
         }
-        if(state.filtered != null){
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Filtered",
-                style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
-              ),
-              MoviesUI(movies: Movies(results: state.filtered)),
-            ],
-          );
-        }
+
         return Padding(
           padding: EdgeInsetsGeometry.all(8),
           child: SingleChildScrollView(
-            child: Column(
+            child: (state.filtered != null && state.filtered!.isNotEmpty) ?
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Filtered",
+                  style: TextStyle(color: Colors.white,fontSize: 21,decoration: TextDecoration.none),
+                ),
+                MoviesCarousel(movies: Movies(results: state.filtered),width: width,),
+              ],
+            ) :
+            Column(
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -81,19 +82,19 @@ class MoviesWidget extends StatelessWidget {
                   "Upcoming",
                   style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
                 ),
-                MoviesUI(movies: state.upcomingMovies),
+                MoviesCarousel(movies: state.upcomingMovies,width: width,),
                 SizedBox(height: 40,),
                 Text(
                   "Trending",
                   style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
                 ),
-                MoviesUI(movies: state.popularMovies),
+                MoviesCarousel(movies: state.popularMovies,width: width,),
                 SizedBox(height: 40,),
                 Text(
                   "Top Rated",
                   style: TextStyle(color: Colors.white,fontSize: 22,decoration: TextDecoration.none),
                 ),
-                MoviesUI(movies: state.topRatedMovies),
+                MoviesCarousel(movies: state.topRatedMovies,width: width,),
               ],
             ),
           ),
@@ -103,18 +104,22 @@ class MoviesWidget extends StatelessWidget {
   }
 }
 
-class MoviesUI extends StatelessWidget {
-  final Movies? movies;
 
-  const MoviesUI({super.key, required this.movies});
+
+class MoviesCarousel extends StatelessWidget {
+  final Movies? movies;
+  final double width;
+
+  const MoviesCarousel({super.key, required this.movies,required this.width});
 
   @override
   Widget build(BuildContext context) {
     if (movies == null || movies!.results == null || movies!.results!.isEmpty) {
       return Center(child: Text("No movies found"));
     }
+
     return CarouselSlider(
-      options: CarouselOptions(height: 220.0,viewportFraction: 0.17,initialPage: 0,padEnds :false, enableInfiniteScroll: false,reverse: false),
+      options: CarouselOptions(height: 220.0,viewportFraction:(width < 600) ? 0.3 : ((width < 1000) ? 0.17 : 0.1),initialPage: 0,padEnds :false, enableInfiniteScroll: false,reverse: false),
       items: movies!.results!.map((item) {
         return InkWell(
           onTap: () {
@@ -123,7 +128,6 @@ class MoviesUI extends StatelessWidget {
           child: Builder(
             builder: (BuildContext context) {
               return Container(
-                  width: 150,
                   margin: EdgeInsets.symmetric(horizontal: 5.0),
                   decoration: BoxDecoration(
                       color: Colors.black45
